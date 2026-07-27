@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Manuel Barzi",
+    "email": "manuel.barzi@example.com",
+    "username": "manuelbarzi",
+    "password": "123123123",
+    "id": "ID8765902459775687"
+  },
+  {
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "username": "johndoe",
+    "password": "123123123",
+    "id": "ID07798367609462609"
+  },
+  {
+    "name": "Pepita Grillo",
+    "email": "pepita.grillo@example.com",
+    "username": "pepitagrillo",
+    "password": "321321321",
+    "id": "ID28380303131557094"
+  },
+  {
+    "name": "Manuel Barzi",
+    "email": "manuel.barzi@example.com",
+    "username": "manuel",
+    "password": "123123123",
+    "id": "ID9863122384451747"
+  }
+]
