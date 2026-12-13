@@ -18,32 +18,54 @@ describe('modifyUserName', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
         const newName = 'John Smith'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.modifyUserName(user._id.toString(), newName)
-                            .then(() => {
-                                return User.findById(user._id)
-                                    .then(result => {
-                                        expect(result).to.exist
-                                        expect(result.name).to.equal(newName)
-                                    })
-                            })
-                    })
+        return User.create({ name, email, username, password })
+            .then(user => logic.modifyUserName(user._id.toString(), newName)
+                .then(() => User.findById(user._id)))
+            .then(result => {
+                expect(result).to.exist
+                expect(result.name).to.equal(newName)
             })
+    })
+
+    it('should trim the name before saving it', () => {
+        const name = 'John Doe'
+        const email = 'john.doe@example.com'
+        const username = 'johndoe'
+        const password = 'password123'
+
+        return User.create({ name, email, username, password })
+            .then(user => logic.modifyUserName(user._id.toString(), '  John Smith  ')
+                .then(() => User.findById(user._id)))
+            .then(result => {
+                expect(result.name).to.equal('John Smith')
+            })
+    })
+
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.modifyUserName(123, 'New Name')).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {
         expect(() => logic.modifyUserName('', 'New Name')).to.throw(ValidationError, 'userId is empty')
     })
 
+    it('should fail if name is not a string', () => {
+        expect(() => logic.modifyUserName('someUserId', 123)).to.throw(ValidationError, 'name is not a string')
+    })
+
     it('should fail if name is empty', () => {
         expect(() => logic.modifyUserName('someUserId', '')).to.throw(ValidationError, 'name is empty')
+    })
+
+    it('should fail if name is too short', () => {
+        expect(() => logic.modifyUserName('someUserId', 'Jo')).to.throw(ValidationError, 'name format is invalid')
+    })
+
+    it('should fail if name format is invalid', () => {
+        expect(() => logic.modifyUserName('someUserId', 'J0hn')).to.throw(ValidationError, 'name format is invalid')
     })
 
     it('should fail if user does not exist', () => {

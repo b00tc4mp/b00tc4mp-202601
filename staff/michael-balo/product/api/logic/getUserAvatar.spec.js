@@ -18,23 +18,17 @@ describe('getUserAvatar', () => {
         const email = 'michael.balo2@example.com'
         const username = 'michaelbaloII'
         const password = 'password123'
-        const passwordRepeat = 'password123'
         const avatar = 'https://example.com/avatar.jpg'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        user.avatar = avatar
-                        return user.save()
-                            .then(() => {
-                                return logic.getUserAvatar(user._id.toString())
-                                    .then(userAvatar => {
-                                        expect(userAvatar).to.equal(avatar)
-                                    })
-                            })
-                    })
+        return User.create({ name, email, username, password, avatar })
+            .then(user => logic.getUserAvatar(user._id.toString()))
+            .then(userAvatar => {
+                expect(userAvatar).to.equal(avatar)
             })
+    })
+
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.getUserAvatar(123)).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {

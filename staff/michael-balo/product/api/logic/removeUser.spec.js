@@ -1,6 +1,7 @@
 import { expect } from 'chai'
 import { logic } from './index.js'
 import mongoose from 'mongoose'
+import bcrypt from 'bcryptjs'
 import { User } from '../data/index.js'
 import { ValidationError } from '../errors.js'
 
@@ -18,25 +19,28 @@ describe('removeUser', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.removeUser(user._id.toString(), password)
-                            .then(() => {
-                                return User.findById(user._id)
-                                    .then(result => {
-                                        expect(result).to.equal(null)
-                                    })
-                            })
+        return bcrypt.hash(password, 10)
+            .then(hash => User.create({ name, email, username, password: hash }))
+            .then(user => {
+                return logic.removeUser(user._id.toString(), password)
+                    .then(() => User.findById(user._id))
+                    .then(result => {
+                        expect(result).to.equal(null)
                     })
             })
     })
 
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.removeUser(123, 'password123')).to.throw(ValidationError, 'userId is not a string')
+    })
+
     it('should fail if userId is empty', () => {
         expect(() => logic.removeUser('', 'password123')).to.throw(ValidationError, 'userId is empty')
+    })
+
+    it('should fail if password is not a string', () => {
+        expect(() => logic.removeUser('someUserId', 123)).to.throw(ValidationError, 'password is not a string')
     })
 
     it('should fail if password is empty', () => {
@@ -60,19 +64,16 @@ describe('removeUser', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.removeUser(user._id.toString(), 'wrongPassword')
-                            .then(() => {
-                                throw new Error('Expected removeUser to fail')
-                            })
-                            .catch(error => {
-                                expect(error).to.have.property('name', 'CredentialsError')
-                            })
+        return bcrypt.hash(password, 10)
+            .then(hash => User.create({ name, email, username, password: hash }))
+            .then(user => {
+                return logic.removeUser(user._id.toString(), 'wrongPassword')
+                    .then(() => {
+                        throw new Error('Expected removeUser to fail')
+                    })
+                    .catch(error => {
+                        expect(error).to.have.property('name', 'CredentialsError')
                     })
             })
     })

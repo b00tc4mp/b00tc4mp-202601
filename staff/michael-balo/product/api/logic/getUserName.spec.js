@@ -18,18 +18,16 @@ describe('getUserName', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.getUserName(user._id.toString())
-                            .then(userName => {
-                                expect(userName).to.equal(name)
-                            })
-                    })
+        return User.create({ name, email, username, password })
+            .then(user => logic.getUserName(user._id.toString()))
+            .then(userName => {
+                expect(userName).to.equal(name)
             })
+    })
+
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.getUserName(123)).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {

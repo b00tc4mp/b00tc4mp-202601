@@ -21,34 +21,33 @@ describe('removeMemo', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
         const subject = 'My first memo'
         const body = 'This is my first memo'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.addMemo(user._id.toString(), subject, body)
-                            .then(() => {
-                                return Memo.findOne({ user: user._id })
-                                    .then(memo => {
-                                        return logic.removeMemo(user._id.toString(), memo._id.toString())
-                                            .then(() => {
-                                                return Memo.findById(memo._id)
-                                                    .then(result => {
-                                                        expect(result).to.equal(null)
-                                                    })
-                                            })
-                                    })
-                            })
-                    })
-            })
+        return User.create({ name, email, username, password })
+            .then(user => Memo.create({ user: user._id, subject, body })
+                .then(memo => logic.removeMemo(user._id.toString(), memo._id.toString())
+                    .then(() => Memo.findById(memo._id))
+                    .then(result => {
+                        expect(result).to.equal(null)
+                    })))
+    })
+
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.removeMemo(123, 'someMemoId')).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {
         expect(() => logic.removeMemo('', 'someMemoId')).to.throw(ValidationError, 'userId is empty')
+    })
+
+    it('should fail if memoId is not a string', () => {
+        expect(() => logic.removeMemo('someUserId', 123)).to.throw(ValidationError, 'memoId is not a string')
+    })
+
+    it('should fail if memoId is empty', () => {
+        expect(() => logic.removeMemo('someUserId', '')).to.throw(ValidationError, 'memoId is empty')
     })
 
     it('should fail if user does not exist', () => {

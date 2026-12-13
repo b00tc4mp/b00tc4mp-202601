@@ -18,28 +18,42 @@ describe('modifyUserAvatar', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
         const avatar = 'https://example.com/avatar.jpg'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.modifyUserAvatar(user._id.toString(), avatar)
-                            .then(() => {
-                                return User.findById(user._id)
-                                    .then(result => {
-                                        expect(result).to.exist
-                                        expect(result.avatar).to.equal(avatar)
-                                    })
-                            })
-                    })
+        return User.create({ name, email, username, password })
+            .then(user => logic.modifyUserAvatar(user._id.toString(), avatar)
+                .then(() => User.findById(user._id)))
+            .then(result => {
+                expect(result).to.exist
+                expect(result.avatar).to.equal(avatar)
             })
+    })
+
+    it('should trim the avatar before saving it', () => {
+        const name = 'John Doe'
+        const email = 'john.doe@example.com'
+        const username = 'johndoe'
+        const password = 'password123'
+
+        return User.create({ name, email, username, password })
+            .then(user => logic.modifyUserAvatar(user._id.toString(), '  https://example.com/avatar.jpg  ')
+                .then(() => User.findById(user._id)))
+            .then(result => {
+                expect(result.avatar).to.equal('https://example.com/avatar.jpg')
+            })
+    })
+
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.modifyUserAvatar(123, 'https://example.com/avatar.jpg')).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {
         expect(() => logic.modifyUserAvatar('', 'https://example.com/avatar.jpg')).to.throw(ValidationError, 'userId is empty')
+    })
+
+    it('should fail if avatar is not a string', () => {
+        expect(() => logic.modifyUserAvatar('someUserId', 123)).to.throw(ValidationError, 'avatar is not a string')
     })
 
     it('should fail if avatar is empty', () => {

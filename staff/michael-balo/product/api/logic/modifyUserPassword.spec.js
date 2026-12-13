@@ -1,6 +1,7 @@
 import { expect } from 'chai'
 import { logic } from './index.js'
 import mongoose from 'mongoose'
+import bcrypt from 'bcryptjs'
 import { User } from '../data/index.js'
 import { ValidationError } from '../errors.js'
 
@@ -18,41 +19,57 @@ describe('modifyUserPassword', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
         const newPassword = 'newPassword123'
         const newPasswordRepeat = 'newPassword123'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.modifyUserPassword(
-                            user._id.toString(),
-                            password,
-                            newPassword,
-                            newPasswordRepeat
-                        )
-                            .then(() => {
-                                return logic.authenticateUser(username, newPassword)
-                                    .then(userId => {
-                                        expect(userId.toString()).to.equal(user._id.toString())
-                                    })
-                            })
+        return bcrypt.hash(password, 10)
+            .then(hash => User.create({ name, email, username, password: hash }))
+            .then(user => {
+                return logic.modifyUserPassword(user._id.toString(), password, newPassword, newPasswordRepeat)
+                    .then(() => User.findById(user._id))
+                    .then(updatedUser => bcrypt.compare(newPassword, updatedUser.password))
+                    .then(match => {
+                        expect(match).to.equal(true)
                     })
             })
+    })
+
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.modifyUserPassword(123, 'password123', 'newPassword123', 'newPassword123')).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {
         expect(() => logic.modifyUserPassword('', 'password123', 'newPassword123', 'newPassword123')).to.throw(ValidationError, 'userId is empty')
     })
 
+    it('should fail if password is not a string', () => {
+        expect(() => logic.modifyUserPassword('someUserId', 123, 'newPassword123', 'newPassword123')).to.throw(ValidationError, 'password is not a string')
+    })
+
     it('should fail if password is empty', () => {
         expect(() => logic.modifyUserPassword('someUserId', '', 'newPassword123', 'newPassword123')).to.throw(ValidationError, 'password is empty')
     })
 
+    it('should fail if newPassword is not a string', () => {
+        expect(() => logic.modifyUserPassword('someUserId', 'password123', 123, 'newPassword123')).to.throw(ValidationError, 'new password is not a string')
+    })
+
     it('should fail if newPassword is empty', () => {
         expect(() => logic.modifyUserPassword('someUserId', 'password123', '', 'newPassword123')).to.throw(ValidationError, 'new password is empty')
+    })
+
+    it('should fail if newPassword is too long', () => {
+        const longPassword = 'A1a' + 'a'.repeat(70)
+        expect(() => logic.modifyUserPassword('someUserId', 'password123', longPassword, longPassword)).to.throw(ValidationError, 'new password is too long')
+    })
+
+    it('should fail if newPassword format is invalid', () => {
+        expect(() => logic.modifyUserPassword('someUserId', 'password123', 'weakpassword', 'weakpassword')).to.throw(ValidationError, 'new password format is invalid')
+    })
+
+    it('should fail if newPasswordRepeat is not a string', () => {
+        expect(() => logic.modifyUserPassword('someUserId', 'password123', 'newPassword123', 123)).to.throw(ValidationError, 'new password repeat is not a string')
     })
 
     it('should fail if newPasswordRepeat is empty', () => {
@@ -80,24 +97,16 @@ describe('modifyUserPassword', () => {
         const email = 'john.doe@example.com'
         const username = 'johndoe'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.modifyUserPassword(
-                            user._id.toString(),
-                            'wrongPassword',
-                            'newPassword123',
-                            'newPassword123'
-                        )
-                            .then(() => {
-                                throw new Error('Expected modifyUserPassword to fail')
-                            })
-                            .catch(error => {
-                                expect(error).to.have.property('name', 'CredentialsError')
-                            })
+        return bcrypt.hash(password, 10)
+            .then(hash => User.create({ name, email, username, password: hash }))
+            .then(user => {
+                return logic.modifyUserPassword(user._id.toString(), 'wrongPassword', 'newPassword123', 'newPassword123')
+                    .then(() => {
+                        throw new Error('Expected modifyUserPassword to fail')
+                    })
+                    .catch(error => {
+                        expect(error).to.have.property('name', 'CredentialsError')
                     })
             })
     })

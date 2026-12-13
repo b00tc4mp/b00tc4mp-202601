@@ -21,7 +21,6 @@ describe('getMemos', () => {
         const email = 'michael.balo2@example.com'
         const username = 'michaelbaloII'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
         const subject1 = 'Test Memo'
         const body1 = 'This is a test memo body'
@@ -29,26 +28,21 @@ describe('getMemos', () => {
         const subject2 = 'Second Test Memo'
         const body2 = 'This is my second memo'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.addMemo(user._id.toString(), subject1, body1)
-                            .then(() => {
-                                return logic.addMemo(user._id.toString(), subject2, body2)
-                                    .then(() => {
-                                        return logic.getMemos(user._id.toString())
-                                            .then(memos => {
-                                                expect(memos).to.have.lengthOf(2)
-                                                expect(memos[0].subject).to.equal(subject1)
-                                                expect(memos[0].body).to.equal(body1)
-                                                expect(memos[1].subject).to.equal(subject2)
-                                                expect(memos[1].body).to.equal(body2)
-                                            })
-                                    })
-                            })
-                    })
-            })
+        return User.create({ name, email, username, password })
+            .then(user => Memo.create({ user: user._id, subject: subject1, body: body1 })
+                .then(() => Memo.create({ user: user._id, subject: subject2, body: body2 }))
+                .then(() => logic.getMemos(user._id.toString()))
+                .then(memos => {
+                    expect(memos).to.have.lengthOf(2)
+                    expect(memos[0].subject).to.equal(subject1)
+                    expect(memos[0].body).to.equal(body1)
+                    expect(memos[1].subject).to.equal(subject2)
+                    expect(memos[1].body).to.equal(body2)
+                }))
+    })
+
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.getMemos(123)).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {

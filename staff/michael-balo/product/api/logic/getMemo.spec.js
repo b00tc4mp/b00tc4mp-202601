@@ -10,9 +10,9 @@ describe('getMemo', () => {
     })
 
     beforeEach(() => {
-        return User.deleteMany()
+        return User.deleteMany({})
             .then(() => {
-                return Memo.deleteMany()
+                return Memo.deleteMany({})
             })
     })
 
@@ -21,36 +21,35 @@ describe('getMemo', () => {
         const email = 'michael.balo2@example.com'
         const username = 'michaelbaloII'
         const password = 'password123'
-        const passwordRepeat = 'password123'
 
         const subject = 'Testing Memo'
         const body = 'This is my memo'
 
-        return logic.registerUser(name, email, username, password, passwordRepeat)
-            .then(() => {
-                return User.findOne({ email: email })
-                    .then(user => {
-                        return logic.addMemo(user._id.toString(), subject, body)
-                            .then(() => {
-                                return Memo.findOne({ user: user._id })
-                                    .then(memo => {
-                                        return logic.getMemo(user._id.toString(), memo._id.toString())
-                                            .then(result => {
-                                                expect(result).to.exist
-                                                expect(result.subject).to.equal(subject)
-                                                expect(result.body).to.equal(body)
-                                                expect(result.user.toString()).to.equal(user._id.toString())
-                                            })
-                                    })
-                            })
-                    })
-            })
+        return User.create({ name, email, username, password })
+            .then(user => Memo.create({ user: user._id, subject, body })
+                .then(memo => logic.getMemo(user._id.toString(), memo._id.toString())
+                    .then(result => {   
+                        expect(result).to.exist
+                        expect(result.subject).to.equal(subject)
+                        expect(result.body).to.equal(body)
+                        expect(result.user.toString()).to.equal(user._id.toString())
+                    })))
+    })
 
-
+    it('should fail if userId is not a string', () => {
+        expect(() => logic.getMemo(123, 'someMemoId')).to.throw(ValidationError, 'userId is not a string')
     })
 
     it('should fail if userId is empty', () => {
         expect(() => logic.getMemo('', 'someMemoId')).to.throw(ValidationError, 'userId is empty')
+    })
+
+    it('should fail if memoId is not a string', () => {
+        expect(() => logic.getMemo('someUserId', 123)).to.throw(ValidationError, 'memoId is not a string')
+    })
+
+    it('should fail if memoId is empty', () => {
+        expect(() => logic.getMemo('someUserId', '')).to.throw(ValidationError, 'memoId is empty')
     })
 
     it('should fail if user does not exist', () => {
