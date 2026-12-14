@@ -14,13 +14,13 @@ export const registerUser = function (name, email, username, password, passwordR
     if (typeof email !== 'string') throw new ValidationError('email is not a string')
     const normalizedEmail = email.trim().toLowerCase()
     if (normalizedEmail === '') throw new ValidationError('email is empty')
-    const emailRegex = /^(?=.{1,100}$)[^\s@]+@[^\s@]+\.[^\s@]+$/
+    const emailRegex = /^(?=.{1,100}$)[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
     if (!emailRegex.test(normalizedEmail)) throw new ValidationError('email format is invalid')
 
     if (typeof username !== 'string') throw new ValidationError('username is not a string')
     const normalizedUsername = username.trim().toLowerCase()
     if (normalizedUsername === '') throw new ValidationError('username is empty')
-    const usernameRegex = /^(?=.{3,20}$)[a-zA-Z0-9_]+$/
+    const usernameRegex = /^(?=.{3,20}$)[a-z0-9_-]+$/
     if (!usernameRegex.test(normalizedUsername)) throw new ValidationError('username format is invalid')
 
     if (typeof password !== 'string') throw new ValidationError('password is not a string')
